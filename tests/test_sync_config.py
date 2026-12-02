@@ -23,7 +23,9 @@ class ConfigSyncTests(unittest.TestCase):
         self.home.mkdir()
         shutil.copytree(ROOT / "config", self.repo / "config")
         (self.repo / ".mise/tasks/sync").mkdir(parents=True)
-        shutil.copy2(ROOT / ".mise/tasks/sync/config", self.repo / ".mise/tasks/sync/config")
+        shutil.copy2(
+            ROOT / ".mise/tasks/sync/config", self.repo / ".mise/tasks/sync/config"
+        )
         self.env = {
             "HOME": str(self.home),
             "PATH": os.defpath,
@@ -66,7 +68,7 @@ class ConfigSyncTests(unittest.TestCase):
             self.codex.read_bytes(), (ROOT / "config/codex/config.toml").read_bytes()
         )
         baseline = json.loads((self.state / "config.json").read_text())
-        self.assertEqual(len(baseline), 9)
+        self.assertEqual(len(baseline), 8)
         self.assertEqual(
             self.pi.read_bytes(), (ROOT / "config/pi/settings.json").read_bytes()
         )

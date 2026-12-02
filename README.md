@@ -36,8 +36,8 @@ before other machines can pull the changes.
 ### Agent configuration
 
 Edit public settings in `config/claude/`, `config/codex/`, and `config/pi/`, then run
-`mise run sync:config`. Claude settings, three role definitions, one routing
-rule, Codex settings, and Pi settings deploy as individual files. Unrelated agents,
+`mise run sync:config`. Claude settings, three native agent definitions, Codex settings,
+and Pi settings deploy as individual files. Unrelated agents,
 rules, skills, credentials, and session files remain in place. `CODEX_HOME`,
 `CLAUDE_CONFIG_DIR`, and `PI_CODING_AGENT_DIR` select different destinations when set.
 Pi defaults to `~/.pi/agent`.
@@ -78,12 +78,10 @@ The script does not delete files removed from the repository. Remove a retired
 agent or rule from HOME after reviewing it. Close settings editors before sync;
 the checks do not provide a transaction against other processes.
 
-Claude Code 2.1.293+ resolves the Haiku alias to Haiku 5.5. Opus orchestrates and
-uses high effort. The other roles match the `coding` skill and start at medium
-effort: Haiku `Explore` reads code, Sonnet `worker` edits and tests, Opus
-`reviewer` reviews diffs, and Fable is the advisor. A Sonnet worker runs in a
-ccvm container by default; the native `worker` subagent is for tasks that need
-the host. GPT and DeepSeek roles run through the `coding` skill.
+Claude Code 2.1.293+ resolves the Haiku alias to Haiku 5.5. Opus runs at high
+effort by default, Fable is configured as `advisorModel`, and the native
+subagents (`Explore` on Haiku, `worker` on Sonnet, `reviewer` on Opus) start at
+medium effort. Cross-framework coding roles and workflow live in `_AGENTS.md`.
 Codex settings preserve the imported local configuration.
 
 Fable advisor calls require account access, feature-flag fetching, and a compatible gateway. Some
@@ -115,8 +113,8 @@ names collide, sync does not change `~/.agents/skills/`.
 links that directory to `~/.agents/rules/` for all frameworks. Agents read only
 rules that match the task.
 
-The Lark CLI and Rex rules point to guides from the installed CLIs. The Python
-script rule contains short local conventions, without a template.
+The Lark CLI and Rex rules point to guides from the installed CLIs. `workspaces.md`
+covers isolated worktrees/clones, and `python-script.md` contains short local conventions.
 Do not run `rex skill setup`: it also adds SessionStart hooks to Claude Code and Codex.
 
 ## Development workflow skills
@@ -132,14 +130,11 @@ The kit's workflow skills each stand alone — pick the one that fits the moment
 
 ## Tool & service skills
 
-| Skill                 | Description                                                                |
-| --------------------- | -------------------------------------------------------------------------- |
-| **humanizer**         | Strip AI writing patterns from prose                                       |
-| **cmail**             | Manage Cloud Mail (Skymail) domain email                                   |
-| **tap**               | Search public sources, read pages, and run site scripts                    |
-| **android-declutter** | Cut ads and promotion pushes on Android over adb with per-app JSON configs |
+| Skill   | Description                                             |
+| ------- | ------------------------------------------------------- |
+| **tap** | Search public sources, read pages, and run site scripts |
 
-Remote skills installed during sync (see [skills/remote-skills.txt](skills/remote-skills.txt)): **skill-creator**, **gh-stack**, **herdr**, **bento-slides**, **tailscale**, **use-modern-go**, **grilling**, **documd-visuals**, **baoyu-design**, **design-taste-frontend**.
+Remote skills installed during sync (see [skills/remote-skills.txt](skills/remote-skills.txt)): **skill-creator**, **gh-stack**, **tailscale**, **grilling**, **use-modern-go**, **claude-design**, **claude-design-system**, **dataviz**, **bento-slides**, **documd-visuals**.
 
 ## BB extensions
 
