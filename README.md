@@ -27,6 +27,7 @@ Task shortcuts: `mise run sync:skills` (skills only), `mise run sync:config` (co
 `mise run sync:config` deploys `config/{agy,claude,codex,pi}/` to `~/.gemini/antigravity-cli`, `~/.claude`, `~/.codex`, and `~/.pi/agent` (overridable via `AGY_CONFIG_DIR`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`).
 
 - For `.json` and `.toml` files, repo keys override while target-only keys (e.g. Antigravity CLI `trustedWorkspaces`, Codex project trust, Magpie `env`/`model_providers`, Pi model/extension/version settings) stay local. `.md` files copy directly.
+- If missing, `sync:config` also installs the Antigravity CLI statusline (`~/.local/share/antigravity-statusline/statusline.sh`) and Claude Code `ccline` (`~/.claude/ccline/ccline`).
 - Never commit secrets, login state, transcripts, or machine-specific provider credentials. Sync never deletes files removed from the repo or touches unrelated files.
 - Restart Claude Code/Codex or run `/reload` in Pi after syncing.
 

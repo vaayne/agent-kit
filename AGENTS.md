@@ -18,7 +18,7 @@ Canonical source of truth: `~/.agents/kit` (checkout or symlink).
 - `mise run sync`: run `format`, `sync:config`, `sync:agents`, and `sync:skills`.
 - `mise run sync:agents`: link `~/.agents/kit` and framework `AGENTS.md`/`CLAUDE.md`.
 - `mise run sync:skills`: sync `skills/remote/` and `skills/design-engineer/upstream/`, symlink repo skills into `~/.agents/skills/`, and link `~/.gemini/antigravity-cli/skills`.
-- `mise run sync:config -- --check`: check configuration without writing files.
+- `mise run sync:config -- --check`: check configuration and statusline installation without writing files.
 
 Keep tokens, login state, transcripts, and machine-specific provider settings out of `config/`. Config sync merges repo keys into target JSON/TOML files while preserving target-only keys. Because `mise run sync` runs `format` first, commit any formatting diffs separately.
 

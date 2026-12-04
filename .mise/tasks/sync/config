@@ -8,12 +8,30 @@
 import argparse
 import json
 import os
+import platform
 import re
+import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+AGY_STATUSLINE_INSTALLER = (
+    "https://raw.githubusercontent.com/"
+    "weby-homelab/antigravity-cli-statusline/main/install.sh"
+)
+CCLINE_RELEASE_BASE = (
+    "https://github.com/Haleclipse/CCometixLine/releases/latest/download"
+)
+CCLINE_ASSETS = {
+    ("Darwin", "arm64"): "ccline-macos-arm64.tar.gz",
+    ("Darwin", "x86_64"): "ccline-macos-x64.tar.gz",
+    ("Linux", "aarch64"): "ccline-linux-arm64-static.tar.gz",
+    ("Linux", "arm64"): "ccline-linux-arm64-static.tar.gz",
+    ("Linux", "x86_64"): "ccline-linux-x64-static.tar.gz",
+    ("Linux", "amd64"): "ccline-linux-x64-static.tar.gz",
+}
 
 
 def parse(path: Path, data: bytes) -> dict:
@@ -102,13 +120,73 @@ def merge(target: Path, desired: bytes, current: bytes) -> bytes:
     )
 
 
+def ensure_statuslines(home: Path, check: bool) -> int:
+    """Install missing Antigravity CLI and Claude Code statusline binaries."""
+    changed = 0
+
+    agy_statusline = home / ".local/share/antigravity-statusline/statusline.sh"
+    if not agy_statusline.exists():
+        changed += 1
+        print(f"{'Would install' if check else 'Installing'}: {agy_statusline}")
+        if not check:
+            env = {
+                **os.environ,
+                "AGY_STATUSLINE_INSTALL_DIR": str(agy_statusline.parent),
+            }
+            subprocess.run(
+                [
+                    "bash",
+                    "-euo",
+                    "pipefail",
+                    "-c",
+                    'curl -fsSL "$1" | bash',
+                    "_",
+                    AGY_STATUSLINE_INSTALLER,
+                ],
+                env=env,
+                check=True,
+            )
+
+    ccline = home / ".claude/ccline/ccline"
+    if not ccline.exists():
+        changed += 1
+        print(f"{'Would install' if check else 'Installing'}: {ccline}")
+        if not check:
+            key = (platform.system(), platform.machine())
+            asset = CCLINE_ASSETS.get(key)
+            if not asset:
+                raise RuntimeError(
+                    f"Unsupported platform for ccline: {key[0]}/{key[1]}"
+                )
+            ccline.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=ccline.parent) as tmp:
+                subprocess.run(
+                    [
+                        "bash",
+                        "-euo",
+                        "pipefail",
+                        "-c",
+                        'curl -fsSL "$1" | tar -xz -C "$2" ccline',
+                        "_",
+                        f"{CCLINE_RELEASE_BASE}/{asset}",
+                        tmp,
+                    ],
+                    check=True,
+                )
+                tmp_bin = Path(tmp) / "ccline"
+                tmp_bin.chmod(0o755)
+                os.replace(tmp_bin, ccline)
+
+    return changed
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Sync public agent configuration")
     parser.add_argument("--check", action="store_true", help="Check without writing")
     args = parser.parse_args()
 
     home = Path.home()
-    changed = 0
+    changed = ensure_statuslines(home, args.check)
     for provider, dest in [
         ("agy", Path(os.environ.get("AGY_CONFIG_DIR", home / ".gemini/antigravity-cli"))),
         ("claude", Path(os.environ.get("CLAUDE_CONFIG_DIR", home / ".claude"))),
