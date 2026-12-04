@@ -175,6 +175,69 @@ class SkillSyncTests(unittest.TestCase):
         self.run_sync(status=1)
         self.assertEqual(list(self.home_skills.iterdir()), [])
 
+    def test_sync_design_engineer_upstream_clone_and_pull(self) -> None:
+        upstream_src = self.script.parents[4] / "upstream-src"
+        (upstream_src / "skills/animate").mkdir(parents=True)
+        (upstream_src / "skills/animate/SKILL.md").write_text("v1\n")
+        git_env = {
+            **os.environ,
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.com",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.com",
+        }
+        subprocess.run(
+            ["git", "init", "-b", "main"],
+            cwd=upstream_src,
+            env=git_env,
+            capture_output=True,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "add", "."],
+            cwd=upstream_src,
+            env=git_env,
+            capture_output=True,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "commit", "-m", "v1"],
+            cwd=upstream_src,
+            env=git_env,
+            capture_output=True,
+            check=True,
+        )
+
+        de_dir = self.target.parent / "design-engineer"
+        de_dir.mkdir()
+        self.registry.write_text("# No remote skills\n")
+        self.env["DESIGN_ENGINEER_REPO"] = upstream_src.as_uri()
+        self.run_sync()
+        upstream_dst = de_dir / "upstream/skills/animate/SKILL.md"
+        self.assertEqual(upstream_dst.read_text(), "v1\n")
+
+        (upstream_src / "skills/animate/SKILL.md").write_text("v2\n")
+        subprocess.run(
+            ["git", "add", "."],
+            cwd=upstream_src,
+            env=git_env,
+            capture_output=True,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "commit", "-m", "v2"],
+            cwd=upstream_src,
+            env=git_env,
+            capture_output=True,
+            check=True,
+        )
+        self.run_sync()
+        self.assertEqual(upstream_dst.read_text(), "v2\n")
+
+        shutil.rmtree(de_dir / "upstream")
+        (de_dir / "upstream").symlink_to(self.home_skills, target_is_directory=True)
+        self.run_sync(status=1)
+
 
 if __name__ == "__main__":
     unittest.main()

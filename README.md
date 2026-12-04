@@ -33,9 +33,9 @@ Task shortcuts: `mise run sync:skills` (remote skills only), `mise run sync:conf
 
 ## Rules & Skills
 
-`_AGENTS.md` indexes `~/.agents/kit/rules/` (`lark-cli.md`, `rex.md`, `python-script.md`, `workspaces.md`, [visual-skills.md](rules/visual-skills.md)) and skills on demand: local skills in `~/.agents/kit/skills/<name>/SKILL.md` and remote skills in `~/.agents/kit/skills/remote/<name>/SKILL.md`. Do not run `rex skill setup` (it adds SessionStart hooks to Claude Code and Codex).
+`_AGENTS.md` inlines CLI guide entry points (`lark-cli`, `rex`, `ego-browser`, `cua-driver`) and indexes `rules/` (`python-script.md`, `workspaces.md`, [visual-skills.md](rules/visual-skills.md)) plus on-demand skills (`skills/<name>/SKILL.md` and `skills/remote/<name>/SKILL.md`). Do not run `rex skill setup` (it adds SessionStart hooks to Claude Code and Codex).
 
-`mise run sync:skills` installs or updates [`skills/remote-skills.txt`](skills/remote-skills.txt) via `gh skill` (caching under `~/.cache/agent-kit/skills/` or `XDG_CACHE_HOME`), keeps pinned tags/commits pinned, clears retired downloads on registry change, and atomically publishes to gitignored `skills/remote/`. It never modifies local skills or `~/.agents/skills/`.
+`mise run sync:skills` installs or updates [`skills/remote-skills.txt`](skills/remote-skills.txt) via `gh skill` (caching under `~/.cache/agent-kit/skills/` or `XDG_CACHE_HOME`), keeps pinned tags/commits pinned, clears retired downloads on registry change, and atomically publishes to gitignored `skills/remote/`. It also shallow-clones/pulls `emilkowalski/skills` into gitignored `skills/design-engineer/upstream/`. It never modifies local skill files or `~/.agents/skills/`.
 
 **One-time migration (existing machines):** inspect `~/.agents/skills/`, remove old Agent Kit copies while keeping third-party skills (e.g. `paseo`, `ego-browser`, `cua-driver`), then reload frameworks.
 

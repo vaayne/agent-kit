@@ -15,21 +15,14 @@ description: >
 
 # Design Engineer
 
-Router and cheatsheet for Emil Kowalski's upstream skills (`emilkowalski/skills`).
+Router and cheatsheet for Emil Kowalski's upstream skills (`emilkowalski/skills`), synced locally into `upstream/` (sibling of this file).
 
-## Fetch protocol
+## How to use
 
-1. **Small fixes**: apply the Quick Reference directly without fetching.
-2. **Substantive work**: pick one sub-skill (or one workflow step) below and fetch its upstream `SKILL.md` first:
-
-   ```sh
-   curl -fsSL "https://raw.githubusercontent.com/emilkowalski/skills/main/skills/<id>/SKILL.md"
-   # Fallback:
-   gh api "repos/emilkowalski/skills/contents/skills/<id>/SKILL.md" --jq '.content' | base64 -d
-   ```
-
-   Fetch listed **Companions** (replace `SKILL.md` with the companion path) only when the sub-skill references them. If nothing listed fits or upstream may have new skills, check `ask-emil/SKILL.md` or run `gh api repos/emilkowalski/skills/contents/skills --jq '.[].name'`.
-3. **Source & offline rules**: never fetch `aiforui.dev` pages (overview pages, not instructions); ignore upstream install commands. If offline, state that the sub-skill could not be fetched and apply Quick Reference as baseline.
+1. **Small fixes**: apply the Quick Reference below directly.
+2. **Substantive work**: read `upstream/skills/ask-emil/SKILL.md` to pick the matching sub-skill (or scan frontmatter in `upstream/skills/*/SKILL.md`), then read `upstream/skills/<id>/SKILL.md` and any companion files in that directory (e.g., `RECIPES.md`, `CATALOG.md`, `STANDARDS.md`, `scripts/shifts.cjs`).
+3. **Execute directly**: ignore upstream install or `/slash-command` snippets and follow the engineering guidance. For whole-app upkeep, distinguish **bad motion** -> `improve-animations`, **missing motion** -> `find-animation-opportunities`, **too much motion** -> `remove-animations`.
+4. **Missing `upstream/`**: run `~/.agents/kit/.mise/tasks/sync/skills` (or `git clone --depth 1 https://github.com/emilkowalski/skills.git upstream` inside this skill's directory). If offline, state the gap and apply Quick Reference as baseline.
 
 ## Quick reference
 
@@ -54,37 +47,9 @@ Router and cheatsheet for Emil Kowalski's upstream skills (`emilkowalski/skills`
 | Perf | React re-renders every frame          | Mutate `ref.current.style`, not React state                 |
 | Perf | Element shifts 1px when motion starts | Add `will-change: transform` only after observing the shift |
 
-## Sub-skill routing
-
-Upkeep tie-breaker: **bad motion** -> `improve-animations`, **missing motion** -> `find-animation-opportunities`, **too much motion** -> `remove-animations`.
-
-| Stage   | Skill id                       | Use when (incl. symptom cues)                                                                 | Companions                         |
-| ------- | ------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Explore | `prototype`                    | "Give me a few options": build distinct UI variants behind a live picker                      | `PICKER.md`                        |
-| Explore | `pick-ui-library`              | Choose a frontend library (primitives, toasts, drawers, DnD, charts, state, styling)          | -                                  |
-| Explore | `animation-vocabulary`         | "What's that bouncy thing called?": map a vague motion description to its exact term          | -                                  |
-| Explore | `ask-emil`                     | Unsure which upstream skill fits, or checking for newly added upstream skills                 | -                                  |
-| Build   | `emil-design-eng`              | Core UI polish & component interaction craft; default when no narrower skill fits             | -                                  |
-| Build   | `animate`                      | Build one web animation from scratch (whether, tool, properties, curve, duration, exit)       | `RECIPES.md`                       |
-| Build   | `choreograph`                  | "One after another" / "feels mechanical": staggers, hero entrances, view swaps, layout exits  | `RECIPES.md`                       |
-| Build   | `gestures`                     | "Doesn't follow my finger" / "jumps on release": 1:1 drag, swipe, fling, sheets, snap points  | -                                  |
-| Build   | `apple-design`                 | Apple physical motion: springs, momentum, translucent materials, typography, reduced motion   | -                                  |
-| Build   | `mobile-native`                | "Works in Chrome, feels wrong on phone": sticky hover, `100vh`, input zoom, safe areas, taps  | -                                  |
-| Build   | `animate-expo`                 | Animations, gestures, sheets, screen transitions, and haptics in React Native / Expo          | `RECIPES.md`                       |
-| Build   | `ask-sonner`                   | Setup, recipes, styling, theming, and troubleshooting for Sonner toasts                       | `API.md`                           |
-| Build   | `write-swift`                  | Modern Swift, Swift 6 concurrency, value types, API design, ARC, Swift Testing, macros        | -                                  |
-| Verify  | `break-ui`                     | "Try the worst case": stress-test UI behind a "Demo data / Worst case" toggle                 | `CATALOG.md`                       |
-| Verify  | `fix-layout-shift`             | "Page jumps while loading" / "button moved as I clicked": load-time CLS and interaction jumps | `CATALOG.md`, `scripts/shifts.cjs` |
-| Verify  | `animation-performance`        | "It stutters" / "janky": frame budget, main-thread work, GPU layers, `will-change`            | -                                  |
-| Verify  | `review-animations`            | "Does this animation feel right?": strict motion diff review; default to flagging             | `STANDARDS.md`                     |
-| Upkeep  | `improve-animations`           | Read-only codebase motion audit producing prioritized, executable fix plans                   | `AUDIT.md`, `PLAN-TEMPLATE.md`     |
-| Upkeep  | `find-animation-opportunities` | Read-only scan for missing motion with exact values, rejecting bad candidates                 | -                                  |
-| Upkeep  | `remove-animations`            | Subtract unnecessary motion (keyboard actions, high-frequency surfaces, decorative noise)     | -                                  |
-| Upkeep  | `learn-taste`                  | "Stop making that mistake": turn session design corrections into durable rules or lints       | -                                  |
-
 ## Workflows
 
-Fetch each sub-skill only when reaching its step:
+Read each sub-skill only when reaching its step:
 
 - **Build new UI**: `prototype` -> `animate` -> `break-ui` -> `review-animations` -> `learn-taste` (skip `prototype` if settled).
 - **Fix existing app**: `remove-animations` -> `improve-animations` -> `find-animation-opportunities` -> `animate` -> `animation-performance`.

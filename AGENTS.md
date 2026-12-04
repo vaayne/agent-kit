@@ -17,7 +17,7 @@ Canonical source of truth: `~/.agents/kit` (checkout or symlink).
 - `mise run format`: format TS/JSON/YAML/TOML/Markdown/HTML (`dprint`) and Python (`ruff`).
 - `mise run sync`: run `format`, `sync:config`, `sync:agents`, and `sync:skills`.
 - `mise run sync:agents`: link `~/.agents/kit`, `~/.agents/rules`, and framework `AGENTS.md`/`CLAUDE.md`.
-- `mise run sync:skills`: sync remote skills into `skills/remote/` without touching `~/.agents/skills/`.
+- `mise run sync:skills`: sync remote skills into `skills/remote/` and `skills/design-engineer/upstream/` without touching `~/.agents/skills/`.
 - `mise run sync:config -- --check`: dry-run configuration sync.
 - `"$(mise which python3)" -m unittest discover -s tests -v`: run config and skill sync tests.
 

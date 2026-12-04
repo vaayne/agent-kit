@@ -4,15 +4,15 @@ Pick the track by output type and read the matching skill before starting.
 
 ## Design & UI
 
-- `design-engineer` (`~/.agents/kit/skills/design-engineer/SKILL.md`): production UI code, interactions, animations, gestures, mobile-native web, CLS, and Swift.
-- `claude-design` (`~/.agents/kit/skills/claude-design/SKILL.md`): editable multi-artboard canvas (`project/canvas.json`, `.dc.html`, local editor).
-- `bento-slides` (`~/.agents/kit/skills/remote/bento-slides/SKILL.md`): interactive single-file `.bento.html` slide deck.
+- [`design-engineer`](../skills/design-engineer/SKILL.md): production UI code, interactions, animations, gestures, mobile-native web, CLS, and Swift.
+- [`claude-design`](../skills/claude-design/SKILL.md): editable multi-artboard canvas (`project/canvas.json`, `.dc.html`, local editor).
+- [`bento-slides`](../skills/remote/bento-slides/SKILL.md): interactive single-file `.bento.html` slide deck.
 
 ## Architecture & Diagrams
 
-- `archify` (`~/.agents/kit/skills/remote/archify/SKILL.md`): architecture explanation, existing codebase exploration, dynamic call chains, built-in architecture checks, interactive browser HTML.
-- `diagram-design` (`~/.agents/kit/skills/remote/diagram-design/SKILL.md`): polished standalone diagrams (54 types; HTML, SVG, or PNG).
-- `documd-visuals` (`~/.agents/kit/skills/remote/documd-visuals/SKILL.md`): Git-tracked text-driven visuals in Markdown docs across multiple renderers.
+- [`archify`](../skills/remote/archify/SKILL.md): architecture explanation, existing codebase exploration, dynamic call chains, built-in architecture checks, interactive browser HTML.
+- [`diagram-design`](../skills/remote/diagram-design/SKILL.md): polished standalone diagrams (54 types; HTML, SVG, or PNG).
+- [`documd-visuals`](../skills/remote/documd-visuals/SKILL.md): Git-tracked text-driven visuals in Markdown docs across multiple renderers.
 
 | Criterion                     | Archify                    | Diagram Design                  | Documd Visuals                |
 | ----------------------------- | -------------------------- | ------------------------------- | ----------------------------- |

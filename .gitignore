@@ -6,4 +6,5 @@
 node_modules/
 __pycache__/
 .mise.local.toml
+skills/design-engineer/upstream/
 skills/remote/

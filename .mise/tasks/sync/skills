@@ -171,6 +171,26 @@ for skill in "${skills[@]+"${skills[@]}"}"; do
   rsync -a "$source/" "$stage/skills/$name/"
 done
 
+sync_design_engineer_upstream() {
+  local skill_dir="$SKILL_SOURCE_DIR/design-engineer"
+  local upstream_dir="$skill_dir/upstream"
+  local upstream_repo="${DESIGN_ENGINEER_REPO:-https://github.com/emilkowalski/skills.git}"
+
+  [[ -d "$skill_dir" ]] || return 0
+  if [[ -L "$upstream_dir" ]]; then
+    echo "Refusing to sync through a symbolic link: $upstream_dir" >&2
+    return 1
+  fi
+  if [[ -e "$upstream_dir/.git" ]]; then
+    echo "Updating design-engineer upstream: $upstream_dir"
+    git -C "$upstream_dir" pull --ff-only
+  else
+    echo "Cloning design-engineer upstream: $upstream_repo"
+    git clone --depth 1 "$upstream_repo" "$upstream_dir"
+  fi
+}
+
 mkdir -p "$TARGET"
 rsync -a --checksum --delete --itemize-changes "$stage/skills/" "$TARGET/"
 echo "Synced Agent Kit skills to $TARGET"
+sync_design_engineer_upstream

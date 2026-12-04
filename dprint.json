@@ -9,6 +9,7 @@
     "**/node_modules",
     "**/*-lock.json",
     "skills/claude-design/**",
+    "skills/design-engineer/upstream/**",
     "skills/remote/**",
     "skills/tap/sites/**/*.js"
   ],
