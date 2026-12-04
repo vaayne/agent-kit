@@ -27,6 +27,7 @@ link() {
   ln -sfn "$1" "$2"
 }
 link "$PWD" ~/.agents/kit
+link "$PWD/_AGENTS.md" ~/.agents/AGENTS.md
 link "$PWD/_AGENTS.md" ~/.pi/agent/AGENTS.md
 link "$PWD/_AGENTS.md" ~/.codex/AGENTS.md
 link "$PWD/_AGENTS.md" ~/.claude/CLAUDE.md
