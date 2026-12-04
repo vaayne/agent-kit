@@ -13,11 +13,8 @@ tailscale/tailscale-skill tailscale
 mattpocock/skills grilling
 JetBrains/go-modern-guidelines use-modern-go
 
-JimLiu/baoyu-design claude-design
-JimLiu/baoyu-design claude-design-system
-JimLiu/baoyu-design dataviz
 # Leonxlnx/taste-skill taste-skill
 nyblnet/bento bento-slides
 markdown-viewer/skills documd-visuals
-#cathrynlavery/diagram-design diagram-design
-
+cathrynlavery/diagram-design diagram-design
+tt-a1i/archify archify
