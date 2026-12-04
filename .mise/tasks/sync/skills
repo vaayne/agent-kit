@@ -1,196 +1,62 @@
 #!/usr/bin/env bash
-#MISE description="Sync remote skills into the Agent Kit checkout"
-
+#MISE description="Sync remote skills and symlink repo skills into ~/.agents/skills"
 set -euo pipefail
 
-ROOT_DIR=$(cd "$(dirname "$0")/../../.." && pwd)
-SKILL_SOURCE_DIR="$ROOT_DIR/skills"
-TARGET="$SKILL_SOURCE_DIR/remote"
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/agent-kit/skills/downloads"
-REMOTE_SKILL_REGISTRY="$SKILL_SOURCE_DIR/remote-skills.txt"
-declare -a repos=() skills=() specs=() versions=()
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+SKILLS="$ROOT/skills"
+REMOTE="$SKILLS/remote"
+HOME_SKILLS="$HOME/.agents/skills"
 
-if [[ -L "$TARGET" ]]; then
-  echo "Refusing to sync through a symbolic link: $TARGET" >&2
-  exit 1
-fi
+mkdir -p "$REMOTE" "$HOME_SKILLS"
 
-stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
-
-registry_sha256() {
-  if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$REMOTE_SKILL_REGISTRY"
-  else
-    sha256sum "$REMOTE_SKILL_REGISTRY"
-  fi
-}
-
-installed_skill() {
-  local -a manifests=("$1"/*/SKILL.md)
-  [[ ${#manifests[@]} -eq 1 && -f "${manifests[0]}" ]] || return 1
-  printf '%s\n' "${manifests[0]%/SKILL.md}"
-}
-
-sync_remote_skills() {
-  local stamp="$CACHE_DIR/registry.sha256"
-  local registry_hash mode repo skill_spec extra skill spec version name
-  local index target log failed
-  local -a pids=()
-
-  registry_hash=$(registry_sha256 | awk '{print $1}')
-
-  while read -r repo skill_spec extra || [[ -n "${repo:-}" ]]; do
-    case "$repo" in
-      "" | \#*) continue ;;
-    esac
-
-    if [[ ! "$repo" =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9_.-]+$ ||
-      -z "${skill_spec:-}" || -n "${extra:-}" ]]; then
-      echo "Invalid remote skill entry: $repo ${skill_spec:-} ${extra:-}" >&2
-      return 1
-    fi
-
-    skill="$skill_spec"
-    version=""
-    if [[ "$skill_spec" == *@* ]]; then
-      version=${skill_spec##*@}
-      skill=${skill_spec%@*}
-      if [[ -z "$skill" ]] || [[ -z "$version" ]]; then
-        echo "Invalid pinned skill entry: $repo $skill_spec" >&2
-        return 1
-      fi
-    fi
-
-    # Use the last path segment as the cache key for bare names and paths.
-    name="${skill%/}"
-    name="${name%/SKILL.md}"
-    name="${name##*/}"
-
-    case "$name" in
-      "" | . | .. | *[!a-z0-9-]*)
-        echo "Invalid skill directory name: $skill" >&2
-        return 1
-        ;;
-    esac
-    if [[ -f "$SKILL_SOURCE_DIR/$name/SKILL.md" ]]; then
-      echo "Local and remote skill names collide: $skill" >&2
-      return 1
-    fi
-    for target in "${skills[@]+"${skills[@]}"}"; do
-      if [[ "$target" == "$name" ]]; then
-        echo "Remote skill names collide: $skill" >&2
-        return 1
-      fi
-    done
-
-    repos+=("$repo")
-    skills+=("$name")
-    specs+=("$skill")
-    versions+=("$version")
-  done < "$REMOTE_SKILL_REGISTRY"
-
-  mode=update
-  if [[ ! -f "$stamp" ]] || [[ $(cat "$stamp") != "$registry_hash" ]]; then
-    mode=install
-    # A full reinstall removes downloads for retired registry entries.
-    rm -rf "$CACHE_DIR"
-  fi
-  mkdir -p "$CACHE_DIR"
-
-  # Use a separate directory for each entry. The name that gh selects can
-  # differ from the cache key in the registry.
-  for index in "${!repos[@]}"; do
-    repo=${repos[$index]}
-    skill=${skills[$index]}
-    spec=${specs[$index]}
-    version=${versions[$index]}
-    target="$CACHE_DIR/$skill"
-    log="$stage/$index.log"
-
-    (
-      if [[ "$mode" == update ]] && installed_skill "$target" >/dev/null; then
-        if [[ -n "$version" ]]; then
-          echo "Pinned skill already installed: $repo $spec@$version"
-        else
-          echo "Checking skill: $repo $spec"
-          gh skill update --all --dir "$target"
-        fi
-      elif [[ -n "$version" ]]; then
-        echo "Installing pinned skill: $repo $spec@$version"
-        gh skill install "$repo" "$spec" --pin "$version" --dir "$target" --force
-      else
-        echo "Installing skill: $repo $spec"
-        gh skill install "$repo" "$spec" --dir "$target" --force
-      fi
-    ) >"$log" 2>&1 &
+declare -a wanted=() pids=()
+while read -r repo spec || [[ -n "${repo:-}" ]]; do
+  [[ -z "${repo:-}" || "$repo" == \#* ]] && continue
+  skill=${spec%@*}
+  ver=${spec#"$skill"}
+  ver=${ver#@}
+  name=${skill%/}
+  name=${name%/SKILL.md}
+  name=${name##*/}
+  wanted+=("$name")
+  if [[ ! -d "$REMOTE/$name" ]]; then
+    gh skill install "$repo" "$skill" ${ver:+--pin "$ver"} --dir "$REMOTE" --force &
     pids+=("$!")
-  done
-
-  failed=0
-  for index in "${!pids[@]}"; do
-    if wait "${pids[$index]}"; then
-      cat "$stage/$index.log"
-    else
-      cat "$stage/$index.log" >&2
-      failed=1
-    fi
-  done
-
-  if (( failed )); then
-    echo "Remote skill sync failed" >&2
-    return 1
   fi
+done < "$SKILLS/remote-skills.txt"
+for pid in "${pids[@]+"${pids[@]}"}"; do wait "$pid"; done
 
-  printf '%s\n' "$registry_hash" > "$stamp.tmp"
-  mv "$stamp.tmp" "$stamp"
-}
+gh skill update --all --dir "$REMOTE"
 
-sync_remote_skills
-
-mkdir "$stage/skills"
-for skill in "${skills[@]+"${skills[@]}"}"; do
-  if ! source=$(installed_skill "$CACHE_DIR/$skill"); then
-    echo "Expected one SKILL.md for remote skill: $skill" >&2
-    exit 1
-  fi
-  # Match the published directory to the skill's declared name.
-  name=$(awk '/^---$/ { n++; next } n == 1 && /^name:/ { print $2; exit }' \
-    "$source/SKILL.md" | tr -d "\"'")
-  name=${name:-$skill}
-  case "$name" in
-    "" | *[!a-z0-9-]*)
-      echo "Invalid skill name in $source/SKILL.md: $name" >&2
-      exit 1
-      ;;
-  esac
-  if [[ -f "$SKILL_SOURCE_DIR/$name/SKILL.md" || -e "$stage/skills/$name" ]]; then
-    echo "Skill names collide: $name" >&2
-    exit 1
-  fi
-  rsync -a "$source/" "$stage/skills/$name/"
+shopt -s nullglob
+for dir in "$REMOTE"/*; do
+  name=$(basename "$dir")
+  [[ " ${wanted[*]+"${wanted[*]}"} " == *" $name "* ]] || rm -rf "$dir"
 done
 
-sync_design_engineer_upstream() {
-  local skill_dir="$SKILL_SOURCE_DIR/design-engineer"
-  local upstream_dir="$skill_dir/upstream"
-  local upstream_repo="${DESIGN_ENGINEER_REPO:-https://github.com/emilkowalski/skills.git}"
+UPSTREAM="$SKILLS/design-engineer/upstream"
+if [[ -e "$UPSTREAM/.git" ]]; then
+  git -C "$UPSTREAM" pull --ff-only
+else
+  git clone --depth 1 https://github.com/emilkowalski/skills.git "$UPSTREAM"
+fi
 
-  [[ -d "$skill_dir" ]] || return 0
-  if [[ -L "$upstream_dir" ]]; then
-    echo "Refusing to sync through a symbolic link: $upstream_dir" >&2
-    return 1
-  fi
-  if [[ -e "$upstream_dir/.git" ]]; then
-    echo "Updating design-engineer upstream: $upstream_dir"
-    git -C "$upstream_dir" pull --ff-only
-  else
-    echo "Cloning design-engineer upstream: $upstream_repo"
-    git clone --depth 1 "$upstream_repo" "$upstream_dir"
-  fi
-}
+declare -a active=()
+for dir in "$SKILLS"/* "$REMOTE"/*; do
+  [[ -d "$dir" && -f "$dir/SKILL.md" ]] || continue
+  name=$(basename "$dir")
+  dest="$HOME_SKILLS/$name"
+  [[ ! -e "$dest" || -L "$dest" ]] || { echo "Refusing to replace non-symlink: $dest" >&2; exit 1; }
+  active+=("$name")
+  ln -sfn "$dir" "$dest"
+done
 
-mkdir -p "$TARGET"
-rsync -a --checksum --delete --itemize-changes "$stage/skills/" "$TARGET/"
-echo "Synced Agent Kit skills to $TARGET"
-sync_design_engineer_upstream
+for link in "$HOME_SKILLS"/*; do
+  [[ -L "$link" ]] || continue
+  target=$(readlink "$link")
+  [[ "$target" == "$SKILLS/"* || "$target" == "$HOME/.agents/kit/skills/"* ]] || continue
+  name=$(basename "$link")
+  [[ " ${active[*]+"${active[*]}"} " == *" $name "* ]] || rm -f "$link"
+done
+
+echo "Synced ${#active[@]} skills into $HOME_SKILLS"

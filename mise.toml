@@ -18,39 +18,17 @@ mise run sync:skills
 """
 
 [tasks."sync:agents"]
-description = "Link the Agent Kit checkout, shared instructions, and rules"
+description = "Link ~/.agents/kit and shared instructions"
 run = """
 set -e
-AGENTS_FILE="$PWD/_AGENTS.md"
-
-link_path() {
-  source="$1"
-  target="$2"
-  allow_directory_replace="${3:-false}"
-  if [ "$source" -ef "$target" ]; then
-    return 0
-  fi
-  mkdir -p "$(dirname "$target")"
-
-  if [ -e "$target" ] || [ -L "$target" ]; then
-    if [ -d "$target" ] && [ ! -L "$target" ]; then
-      if [ "$allow_directory_replace" != "true" ]; then
-        echo "Refusing to replace directory: $target" >&2
-        exit 1
-      fi
-      rm -rf "$target"
-    else
-      rm -f "$target"
-    fi
-  fi
-
-  ln -s "$source" "$target"
+link() {
+  [ "$1" -ef "$2" ] && return 0
+  mkdir -p "$(dirname "$2")"
+  ln -sfn "$1" "$2"
 }
-
-link_path "$PWD" ~/.agents/kit
-link_path "$PWD/rules" ~/.agents/rules
-link_path "$AGENTS_FILE" ~/.pi/agent/AGENTS.md
-link_path "$AGENTS_FILE" ~/.codex/AGENTS.md
-link_path "$AGENTS_FILE" ~/.claude/CLAUDE.md
-echo "Linked the Agent Kit checkout, shared instructions, and rules"
+link "$PWD" ~/.agents/kit
+link "$PWD/_AGENTS.md" ~/.pi/agent/AGENTS.md
+link "$PWD/_AGENTS.md" ~/.codex/AGENTS.md
+link "$PWD/_AGENTS.md" ~/.claude/CLAUDE.md
+echo "Linked ~/.agents/kit and shared instructions"
 """

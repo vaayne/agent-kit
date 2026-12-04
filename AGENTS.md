@@ -6,22 +6,21 @@
 
 Canonical source of truth: `~/.agents/kit` (checkout or symlink).
 
-- `rules/`: task-specific rules indexed by `_AGENTS.md`.
+- `_AGENTS.md`: shared agent instructions, tool guides, and skill routing.
 - `skills/`: local skills and `remote-skills.txt`.
 - `skills/remote/`: gitignored remote skills synced from `remote-skills.txt`.
 - `config/{claude,codex,pi}/`: public agent configuration.
-- `.mise/tasks/sync/`: configuration (with backups/baseline) and remote-skill sync tasks.
+- `.mise/tasks/sync/`: configuration and skill sync tasks.
 
 ## Commands
 
 - `mise run format`: format TS/JSON/YAML/TOML/Markdown/HTML (`dprint`) and Python (`ruff`).
 - `mise run sync`: run `format`, `sync:config`, `sync:agents`, and `sync:skills`.
-- `mise run sync:agents`: link `~/.agents/kit`, `~/.agents/rules`, and framework `AGENTS.md`/`CLAUDE.md`.
-- `mise run sync:skills`: sync remote skills into `skills/remote/` and `skills/design-engineer/upstream/` without touching `~/.agents/skills/`.
-- `mise run sync:config -- --check`: dry-run configuration sync.
-- `"$(mise which python3)" -m unittest discover -s tests -v`: run config and skill sync tests.
+- `mise run sync:agents`: link `~/.agents/kit` and framework `AGENTS.md`/`CLAUDE.md`.
+- `mise run sync:skills`: sync `skills/remote/` and `skills/design-engineer/upstream/`, then symlink repo skills into `~/.agents/skills/`.
+- `mise run sync:config -- --check`: check configuration without writing files.
 
-Keep tokens, login state, transcripts, and machine-specific provider settings out of `config/`. Config sync writes copies, backs up changes, preserves target-only keys, and refuses local edits to repo keys until reviewed or overridden with `--replace`. Because `mise run sync` runs `format` first, commit any formatting diffs separately.
+Keep tokens, login state, transcripts, and machine-specific provider settings out of `config/`. Config sync merges repo keys into target JSON/TOML files while preserving target-only keys. Because `mise run sync` runs `format` first, commit any formatting diffs separately.
 
 ## Code style
 
