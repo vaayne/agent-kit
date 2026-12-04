@@ -59,4 +59,10 @@ for link in "$HOME_SKILLS"/*; do
   [[ " ${active[*]+"${active[*]}"} " == *" $name "* ]] || rm -f "$link"
 done
 
+AGY_SKILLS="$HOME/.gemini/antigravity-cli/skills"
+mkdir -p "$(dirname "$AGY_SKILLS")"
+[[ -d "$AGY_SKILLS" && ! -L "$AGY_SKILLS" ]] && rmdir "$AGY_SKILLS" 2>/dev/null || true
+[[ ! -e "$AGY_SKILLS" || -L "$AGY_SKILLS" ]] || { echo "Refusing to replace non-symlink: $AGY_SKILLS" >&2; exit 1; }
+ln -sfn "$HOME_SKILLS" "$AGY_SKILLS"
+
 echo "Synced ${#active[@]} skills into $HOME_SKILLS"

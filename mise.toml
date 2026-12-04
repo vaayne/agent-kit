@@ -30,5 +30,6 @@ link "$PWD" ~/.agents/kit
 link "$PWD/_AGENTS.md" ~/.pi/agent/AGENTS.md
 link "$PWD/_AGENTS.md" ~/.codex/AGENTS.md
 link "$PWD/_AGENTS.md" ~/.claude/CLAUDE.md
+link "$PWD/_AGENTS.md" ~/.gemini/AGENTS.md
 echo "Linked ~/.agents/kit and shared instructions"
 """

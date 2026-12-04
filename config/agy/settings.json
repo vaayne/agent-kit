@@ -1,0 +1,12 @@
+{
+  "allowNonWorkspaceAccess": true,
+  "artifactReviewPolicy": "agent-decides",
+  "model": "Gemini 4 Neon (High)",
+  "notifications": true,
+  "queuedMessages": "send-immediately",
+  "statusLine": {
+    "type": "command",
+    "command": "~/.local/share/antigravity-statusline/statusline.sh",
+    "enabled": true
+  }
+}
