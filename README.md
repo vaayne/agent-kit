@@ -1,140 +1,46 @@
 # Agent Kit
 
-A Git repository for public agent configuration, skills, BB extensions, and
-shared instructions. Claude Code, Codex, and Pi configuration deploys from `config/`.
-Skills sync to `~/.agents/skills`; `_AGENTS.md` provides shared instructions.
+Public agent configuration (`config/` for Claude Code, Codex, Pi), shared instructions (`_AGENTS.md`), rules (`rules/`), skills (`skills/`), and BB extensions. `~/.agents/kit` is the canonical source of truth for rules and skills.
 
 ## Setup
 
-Requires [mise](https://mise.jdx.dev/), Python 3.12+, and the agent CLIs you use.
-Skills sync also needs `gh skill` and `rsync`.
+Requires [mise](https://mise.jdx.dev/), Python 3.12+, your agent CLIs, plus `gh skill` and `rsync` for remote skill sync.
 
 ```bash
-git clone https://github.com/vaayne/agent-kit.git
-cd agent-kit
-
-mise install             # install the tools declared by this repository
-
-mise run sync             # configuration, then instructions and skills
-mise run sync:config      # Claude Code, Codex, and Pi configuration
-mise run sync:config -- --check  # check configuration without writing files
-mise run sync:skills      # mirror local and remote skills into ~/.agents/skills
-mise run sync:agents      # _AGENTS.md → CLAUDE.md / AGENTS.md symlinks for every framework
+mkdir -p ~/.agents
+git clone https://github.com/vaayne/agent-kit.git ~/.agents/kit
+cd ~/.agents/kit && mise install && mise run sync
 ```
 
-On each machine, update the checkout and sync it:
+For a checkout at another path, run `mise run sync:agents` inside it to link `~/.agents/kit`, `~/.agents/rules`, and framework `AGENTS.md`/`CLAUDE.md` files.
+
+Update on any machine:
 
 ```bash
-git pull --ff-only
-mise run sync
+cd ~/.agents/kit && git pull --ff-only && mise run sync
 ```
 
-Sync uses the checked-out files. It does not pull, commit, push, or run on a
-schedule. Local source edits take effect on that machine; commit and push them
-before other machines can pull the changes.
+Task shortcuts: `mise run sync:skills` (remote skills only), `mise run sync:config` (config only; add `-- --check` for dry-run). Rules and linked instructions update automatically on `git pull`. Sync reads checked-out files only; it never pulls, commits, pushes, or runs on a schedule.
 
-### Agent configuration
+## Configuration sync
 
-Edit public settings in `config/claude/`, `config/codex/`, and `config/pi/`, then run
-`mise run sync:config`. Claude settings, three native agent definitions, Codex settings,
-and Pi settings deploy as individual files. Unrelated agents,
-rules, skills, credentials, and session files remain in place. `CODEX_HOME`,
-`CLAUDE_CONFIG_DIR`, and `PI_CODING_AGENT_DIR` select different destinations when set.
-Pi defaults to `~/.pi/agent`.
+`mise run sync:config` deploys individual files from `config/{claude,codex,pi}/` without disturbing unrelated agents, rules, skills, credentials, or sessions. `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `PI_CODING_AGENT_DIR` (default `~/.pi/agent`) override destinations.
 
-Within Pi's `settings.json`, sync manages only `defaultProjectTrust` and `packages`.
-The package list replaces the corresponding local list. All other settings in that
-file, including model selection, extension settings, and version state, stay local.
-Pi's `mcp.json` and `pi-vcc-config.json` sync as complete files, with backups and
-local-edit protection. Keep MCP credentials outside the repository; use environment
-variable references when a server needs authentication.
-Pi authentication, provider definitions, and installed package files are not copied.
-Pi loads package declarations on startup; sync does not run `pi install` or remove
-installed files.
+- **Pi specifics**: in `settings.json`, sync manages only `defaultProjectTrust` and `packages` (replacing the package list while leaving model, extension, and version settings local). `mcp.json` and `pi-vcc-config.json` sync as full files (keep MCP credentials in env vars). Pi auth, providers, and installed package files are untouched; sync does not run `pi install`.
+- **Safety & key ownership**: sync validates all files before writing, backs up changed targets to `~/.local/state/agent-kit/backups/` (`XDG_STATE_HOME`), logs to `~/.agents/sessions/agent-kit/logs/sync-config.log`, and records a baseline. On local drift or first-sync mismatch, it refuses writes until you reconcile or run `mise run sync:config -- --replace`. In JSON/TOML, repo-owned keys update or delete when removed from source; target-only keys (e.g. Codex project trust, Magpie `env`/`model_providers`) always stay local, even with `--replace`.
+- **Restore & hygiene**: to restore a backup, read its target and array index in `journal.json` (`before: null` means new file) and copy that numbered file back before the next sync. Never commit secrets, login state, transcripts, or machine-specific provider credentials. Sync never deletes files removed from the repo; remove retired files from HOME manually. Close settings editors before syncing.
+- **Framework notes**: Claude Code 2.1.293+ maps Haiku to Haiku 5.5; Opus defaults to high effort; `advisorModel` is Fable (requires account access, compatible gateway, and usage-credits consent via `/model fable`, then `/model opus`); native subagents (`Explore`/Haiku, `worker`/Sonnet, `reviewer`/Opus) start at medium effort. Cross-framework roles live in `_AGENTS.md`. Codex preserves imported local settings. Restart Claude Code/Codex or run `/reload` in Pi after syncing.
 
-Copies keep application writes separate from the Git source. Sync checks all
-files before writing, backs up changed targets under
-`~/.local/state/agent-kit/backups/`, and records a deployment baseline. It
-refuses local edits or a differing file on a machine's first sync. Review and
-reconcile the file with the repository, or run `mise run sync:config -- --replace`
-to save a backup and apply the repository version.
+## Rules & Skills
 
-In JSON and TOML files, the repository owns only the keys it sets. Keys that only
-the target sets stay local, including when `--replace` is used: Codex project
-trust, gateway routing such as Magpie's `env` and `model_providers` entries, and
-other machine state. A local change to a repository key counts as a local edit.
-A key removed from the repository is removed from the target on the next sync.
-The script respects `XDG_STATE_HOME` for deployment state and backups. File
-operations are logged to `~/.agents/sessions/agent-kit/logs/sync-config.log`.
+`_AGENTS.md` indexes `~/.agents/kit/rules/` (`lark-cli.md`, `rex.md`, `python-script.md`, `workspaces.md`, [visual-skills.md](rules/visual-skills.md)) and skills on demand: local skills in `~/.agents/kit/skills/<name>/SKILL.md` and remote skills in `~/.agents/kit/skills/remote/<name>/SKILL.md`. Do not run `rex skill setup` (it adds SessionStart hooks to Claude Code and Codex).
 
-To restore a backed-up file, read its target from `journal.json` and copy the
-matching numbered file back to that target. Each journal entry's array index is
-the backup filename; a null `before` means the target did not exist. Copy a
-file back before the next sync if it needs further review.
+`mise run sync:skills` installs or updates [`skills/remote-skills.txt`](skills/remote-skills.txt) via `gh skill` (caching under `~/.cache/agent-kit/skills/` or `XDG_CACHE_HOME`), keeps pinned tags/commits pinned, clears retired downloads on registry change, and atomically publishes to gitignored `skills/remote/`. It never modifies local skills or `~/.agents/skills/`.
 
-Do not put tokens, login state, transcripts, or machine-specific provider
-credentials in `config/`. Authentication is set up separately on each machine.
-The script does not delete files removed from the repository. Remove a retired
-agent or rule from HOME after reviewing it. Close settings editors before sync;
-the checks do not provide a transaction against other processes.
+**One-time migration (existing machines):** inspect `~/.agents/skills/`, remove old Agent Kit copies while keeping third-party skills (e.g. `paseo`, `ego-browser`, `cua-driver`), then reload frameworks.
 
-Claude Code 2.1.293+ resolves the Haiku alias to Haiku 5.5. Opus runs at high
-effort by default, Fable is configured as `advisorModel`, and the native
-subagents (`Explore` on Haiku, `worker` on Sonnet, `reviewer` on Opus) start at
-medium effort. Cross-framework coding roles and workflow live in `_AGENTS.md`.
-Codex settings preserve the imported local configuration.
-
-Fable advisor calls require account access, feature-flag fetching, and a compatible gateway. Some
-plans require usage-credits consent through `/model fable`; then `/model opus`
-returns to the main model. Configuration sync does not accept billing consent.
-
-Restart Claude Code and Codex sessions after sync. Run `/reload` in Pi or start a
-new Pi session.
-
-### Skills
-
-`mise run sync:skills` mirrors the local skills and the entries in
-`skills/remote-skills.txt` into `~/.agents/skills/`. Codex, OpenCode, and Pi read
-that directory. On this machine, `~/.claude/skills` is a symlink to it.
-
-Agent Kit owns `~/.agents/skills/`. Sync deletes any skill that is not in the
-repository or the registry, without a backup. Edit skills in this repository,
-not in `~/.agents/skills/`.
-
-`gh skill` installs or updates the registry entries. Pinned tags and commits stay
-pinned. Downloads use `~/.cache/agent-kit/skills/`, and `XDG_CACHE_HOME` changes
-that location. A change to the registry reinstalls every entry and clears
-skills that left the registry from the cache. If a remote operation fails or
-names collide, sync does not change `~/.agents/skills/`.
-
-## Rules
-
-`_AGENTS.md` indexes task-specific rules in `rules/`. `mise run sync:agents`
-links that directory to `~/.agents/rules/` for all frameworks. Agents read only
-rules that match the task.
-
-The Lark CLI and Rex rules point to guides from the installed CLIs. `workspaces.md`
-covers isolated worktrees/clones, and `python-script.md` contains short local conventions.
-Do not run `rex skill setup`: it also adds SessionStart hooks to Claude Code and Codex.
-
-## Development workflow skills
-
-The kit's workflow skills each stand alone — pick the one that fits the moment:
-
-| Skill             | Role                                                                                                                          |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **scout**         | Find your unknowns before they get expensive — blindspot pass, prototypes, references, quadrant diagnostic                    |
-| **ambition**      | Raise a task to a higher level — altitude, depth, and range proposals, each with an outside judge                             |
-| **project-setup** | Set up or audit a repository with the project baseline — instructions, tooling, testing, docs, GitHub, and stack rules        |
-| **refine-code**   | Improve existing code without changing behavior — Code, Architecture, and Entropy modes: sharpen, deepen, or prove-and-delete |
-
-## Tool & service skills
-
-| Skill   | Description                                             |
-| ------- | ------------------------------------------------------- |
-| **tap** | Search public sources, read pages, and run site scripts |
-
-Remote skills installed during sync (see [skills/remote-skills.txt](skills/remote-skills.txt)): **skill-creator**, **gh-stack**, **tailscale**, **grilling**, **use-modern-go**, **claude-design**, **claude-design-system**, **dataviz**, **bento-slides**, **documd-visuals**.
+- **Local skills**: `scout`, `ambition`, `project-setup`, `refine-code`, `design-engineer`, `claude-design`, `tap`.
+- **Remote skills**: `skill-creator`, `gh-stack`, `tailscale`, `grilling`, `use-modern-go`, `bento-slides`, `documd-visuals`, `diagram-design`, `archify`.
 
 ## BB extensions
 
@@ -143,22 +49,21 @@ Remote skills installed during sync (see [skills/remote-skills.txt](skills/remot
 | **[magpie](bb-extensions/magpie/README.md)** | Route Pi, Codex, and Claude Code through a shared Magpie gateway |
 | **workspace-navigator**                      | Browse projects, worktrees, and sessions in a compact sidebar    |
 
-Install the Workspace Navigator from this repository with:
-
 ```bash
 npm --prefix bb-extensions/workspace-navigator install
 bb plugin install ./bb-extensions/workspace-navigator --yes
 ```
 
-## Project structure
+## Layout
 
 ```
-agent-kit/
-├── _AGENTS.md    # Shared agent instructions, symlinked to every framework
-├── config/       # Public Claude Code, Codex, and Pi configuration
-├── rules/        # Task-specific conventions and CLI guide entry points
-├── skills/       # Local skills + remote-skills.txt registry
-└── bb-extensions/   # BB plugins
+~/.agents/kit/
+├── _AGENTS.md         # Shared instructions for each framework
+├── config/            # Public Claude Code, Codex, and Pi configuration
+├── rules/             # Task rules and CLI guide entry points
+├── skills/            # Local skills + remote-skills.txt
+│   └── remote/        # Synced remote skills (gitignored)
+└── bb-extensions/     # BB plugins
 ```
 
 ## License

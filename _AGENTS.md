@@ -26,9 +26,9 @@ Consider failure modes and verification during design; the order below is not a 
   2. After `advisor` approves, `Orchestrator` coordinates `worker` to implement, verifies the result, and opens a PR.
   3. `reviewer` reviews the PR. `Orchestrator` evaluates which findings are worth fixing, sends accepted fixes to `worker`, and runs `reviewer` again. Stop after at most 3 review-and-fix rounds.
   - **Simplicity bar (strict for `advisor` and `reviewer`)**: Never add unnecessary complexity, extra state machines, or defensive machinery for low-probability edge cases. `advisor` and `reviewer` must weigh every requirement or finding against its real-world likelihood, impact, and maintenance cost. Do not block approval or request fixes for rare edge cases when a simple, safe fallback is sufficient. `Orchestrator` must state this rule in every `advisor` and `reviewer` prompt and reject over-engineered suggestions.
-  - **Execution**: For `advisor`, `reviewer`, and `worker`, tell each role to execute directly without re-triggering this workflow, and reuse one session per task across rounds. Prefer built-in orchestration tools (such as subagents) when available. Otherwise run `pi` with only `--model` and `--thinking` (add `--session-id <id>` only when continuing a session): when `$REX_BLOCK` is set, launch interactive `pi` in one command without reading `rex.md` or inspecting Rex first (`rex split -b "$REX_BLOCK" --focus=false --label <role> -c "$PWD" --json -- pi --model <model> --thinking <level> "<prompt>"`) and send follow-ups to the open block (`rex send` + `rex send-key enter`); read `~/.agents/rules/rex.md` only if `$REX_BLOCK` is unset or Rex fails, and fall back to `pi -p` only when Rex is unavailable.
+  - **Execution**: For `advisor`, `reviewer`, and `worker`, tell each role to execute directly without re-triggering this workflow, and reuse one session per task across rounds. Run `pi` via Rex first, passing only `--model` and `--thinking` (add `--session-id <id>` only when continuing a session): when `$REX_BLOCK` is set, launch interactive `pi` in one command without reading `rex.md` or inspecting Rex first (`rex split -b "$REX_BLOCK" --focus=false --label <role> -c "$PWD" --json -- pi --model <model> --thinking <level> "<prompt>"`) and send follow-ups to the open block (`rex send` + `rex send-key enter`); read `~/.agents/kit/rules/rex.md` only if `$REX_BLOCK` is unset or Rex fails, and fall back to `pi -p` only when Rex is unavailable.
 - **Design & scope**: Follow _A Philosophy of Software Design_: deep modules, information hiding, and designs that eliminate error cases. Modify the existing implementation directly by default. Add an abstraction only when it reduces complexity in the current implementation; possible future reuse or easier testing alone is insufficient. Do not add unrelated cleanup, speculative extensions, or hardening without a concrete task-related risk. Document significant limits and their upgrade conditions.
-- **Workspaces**: Use the current checkout by default, including an existing workspace for this task. Isolate work when risk, likely conflicts, or an explicit request justify it; duration alone does not require isolation. Before creating an isolated workspace, read `~/.agents/rules/workspaces.md`.
+- **Workspaces**: Use the current checkout by default, including an existing workspace for this task. Isolate work when risk, likely conflicts, or an explicit request justify it; duration alone does not require isolation. Before creating an isolated workspace, read `~/.agents/kit/rules/workspaces.md`.
 - **Implementation**: Prefer existing repository mechanisms, then the standard library, platform capabilities, installed dependencies, and minimal custom code. Use this order as a preference, not a reason to choose a more complex solution. Before adding a dependency, explain its necessity, maintenance cost, and alternatives; use the authorization rules above.
 - **Failure handling**: Validate untrusted data at boundaries; do not repeat validation of internal data covered by established types, schemas, or contracts. Add defensive checks, retries, or fallback behavior only for a concrete failure scenario with a defined response. Fix internal contract violations in the responsible module instead of hiding them downstream. Preserve error causes and required authorization checks, resource cleanup, transactions, and data-integrity protections.
 - **Verification**:
@@ -39,14 +39,32 @@ Consider failure modes and verification during design; the order below is not a 
 
 ## Tools & Rules
 
-Read matching rules before work. Rules hold local conventions and CLI guide entry points; use installed guides for version-specific commands. Rules do not add approval requirements.
+Read matching rules before work. Rules hold local conventions and CLI entry points and do not add approval requirements; use installed guides for version-specific commands.
 
-- **Lark**: For Feishu/Lark operations and links, read `~/.agents/rules/lark-cli.md`.
-- **Rex**: For Rex sessions, tabs, panes, and commands, read `~/.agents/rules/rex.md`.
-- **Python**: For automation scripts, read `~/.agents/rules/python-script.md`.
-- **Memory**: Use `uvx --from nmem-cli nmem` for cross-session memory. Search memories before non-trivial tasks and before saving; search threads before asking the user for past context. If unavailable, continue and report material gaps. Save only authorized, reusable knowledge; update existing entries instead of duplicating them. Never store secrets or transient data; give time-sensitive findings an expiry date. Use `--help` for commands.
-- **Git & GitHub**: Prefer `gh` for GitHub work. To attach images or videos to PRs or issues, pass `--attach '<file>[#<alt>]'` to `gh {pr,issue} {create,edit,comment}` (repeatable, up to 50 files; inline `![alt](<file>)` references in `--body`/`--body-file` are rewritten in place to uploaded asset URLs, and unreferenced files are appended; omit `--body` on `edit` to append to the existing body; do not create asset branches or use external hosts). Commit as `<scope>: <description>`, with the affected area as scope (e.g. `skills`, `docs`), not `feat`/`fix`. Emoji are allowed. Explain non-obvious reasons in the body. Amend only when explicitly asked. Force-push only with explicit authorization and `--force-with-lease`. Never commit secrets.
-- **Secrets**: get them from 1Password with `opc`, the `op` CLI through 1Password Connect: `opc read 'op://Agent/<item>/<field>'` or `opc run --env-file <refs> -- <cmd>`. Where `OP_CONNECT_HOST` and `OP_CONNECT_TOKEN` are already set (dex, ccvm containers), plain `op` works. Read a secret inside the command that needs it; never print it.
+### Agent Kit
+
+Canonical checkout: `~/.agents/kit` (`https://github.com/vaayne/agent-kit.git`). Rules live in `rules/`, local skills in `skills/<name>/SKILL.md`, and synced upstream skills in `skills/remote/<name>/SKILL.md` (not `~/.agents/skills/`).
+
+Clone or update the checkout, then sync remote skills:
+
+```bash
+if [ -e ~/.agents/kit/.git ]; then git -C ~/.agents/kit pull --ff-only; else git clone https://github.com/vaayne/agent-kit.git ~/.agents/kit; fi && ~/.agents/kit/.mise/tasks/sync/skills
+```
+
+On a new machine with a copied `_AGENTS.md`, run `mise run sync:agents` inside `~/.agents/kit` (or link the framework's `AGENTS.md`/`CLAUDE.md` to `~/.agents/kit/_AGENTS.md`) so future pulls update instructions. If unlinked, treat `~/.agents/kit/_AGENTS.md` as authoritative.
+
+### Rules & Skills
+
+- **Lark**: Feishu/Lark operations and links -> `~/.agents/kit/rules/lark-cli.md`.
+- **Rex**: Sessions, tabs, panes, and commands -> `~/.agents/kit/rules/rex.md`.
+- **Python**: Automation scripts -> `~/.agents/kit/rules/python-script.md`.
+- **Visuals, UI & Diagrams**: Read `~/.agents/kit/rules/visual-skills.md` to pick among `design-engineer`, `claude-design`, `bento-slides`, `archify`, `diagram-design`, and `documd-visuals`.
+- **Skills (on demand)**: Read `~/.agents/kit/skills/<name>/SKILL.md` or `~/.agents/kit/skills/remote/<name>/SKILL.md`:
+  - Workflow: `scout`, `ambition`, `grilling`, `project-setup`, `refine-code`, `skill-creator`.
+  - Engineering & tools: `gh-stack`, `use-modern-go`, `tailscale`, `tap`.
+- **Memory**: Use `uvx --from nmem-cli nmem` for cross-session memory (`--help` for commands). Search memories before non-trivial tasks and before saving; search threads before asking the user for past context. If unavailable, continue and report material gaps. Save only authorized, reusable knowledge, updating existing entries instead of duplicating; never store secrets or transient data, and add expiry dates to time-sensitive findings.
+- **Git & GitHub**: Prefer `gh`. Attach images/videos via repeatable `--attach '<file>[#<alt>]'` on `gh {pr,issue} {create,edit,comment}` (up to 50 files; inline `![alt](<file>)` in `--body`/`--body-file` rewrites to uploaded URLs, unreferenced files append, omit `--body` on `edit` to append; no asset branches or external hosts). Commit as `<scope>: <description>` using affected area as scope (e.g. `skills`, `docs`), not `feat`/`fix`; emoji allowed; explain non-obvious reasons in the body. Amend only when asked; force-push only with explicit authorization and `--force-with-lease`; never commit secrets.
+- **Secrets**: Fetch from 1Password with `opc`: `opc read 'op://Agent/<item>/<field>'` or `opc run --env-file <refs> -- <cmd>` (plain `op` works where `OP_CONNECT_HOST` and `OP_CONNECT_TOKEN` are set, e.g. dex/ccvm). Read inside the command that needs it; never print secrets.
 
 <!-- output-style:start -->
 

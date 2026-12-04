@@ -8,6 +8,8 @@
   "excludes": [
     "**/node_modules",
     "**/*-lock.json",
+    "skills/claude-design/**",
+    "skills/remote/**",
     "skills/tap/sites/**/*.js"
   ],
   "plugins": [

@@ -18,7 +18,7 @@ mise run sync:skills
 """
 
 [tasks."sync:agents"]
-description = "Sync shared instructions and rules to all agent frameworks"
+description = "Link the Agent Kit checkout, shared instructions, and rules"
 run = """
 set -e
 AGENTS_FILE="$PWD/_AGENTS.md"
@@ -27,6 +27,9 @@ link_path() {
   source="$1"
   target="$2"
   allow_directory_replace="${3:-false}"
+  if [ "$source" -ef "$target" ]; then
+    return 0
+  fi
   mkdir -p "$(dirname "$target")"
 
   if [ -e "$target" ] || [ -L "$target" ]; then
@@ -44,9 +47,10 @@ link_path() {
   ln -s "$source" "$target"
 }
 
+link_path "$PWD" ~/.agents/kit
 link_path "$PWD/rules" ~/.agents/rules
 link_path "$AGENTS_FILE" ~/.pi/agent/AGENTS.md
 link_path "$AGENTS_FILE" ~/.codex/AGENTS.md
 link_path "$AGENTS_FILE" ~/.claude/CLAUDE.md
-echo "Linked shared instructions and rules"
+echo "Linked the Agent Kit checkout, shared instructions, and rules"
 """
