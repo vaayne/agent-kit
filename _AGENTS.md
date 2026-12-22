@@ -18,14 +18,6 @@ Handle small, low-risk edits directly. For complex work, use two review loops, n
 1. Plan: Orchestrator defines the approach and acceptance criteria. Revise with the same Advisor. Start implementation only after approval.
 2. Delivery: Worker implements and tests the full change. Orchestrator verifies it and opens a PR if authorized. Reviewer checks the actual PR head or the final local diff. Worker batches accepted fixes. The same Reviewer checks the updated head or diff.
 
-Prefer available models in this order:
-
-- Orchestrator (high): `claude-opus-5-5` → `gemini-4-neon`.
-- Advisor (high): `gpt-6.3-astra`.
-- Worker (medium): `gpt-6.2-sol` → `gemini-4-neon` → Claude Sonnet.
-- Reviewer (high): `gpt-6.2-sol`.
-- Optional read-only Explorer (high): `gpt-6-luna` → Gemini Hydrogen → Claude Haiku.
-
 Do not start nested workflows. Each review loop ends on approval or after 3 rounds including the initial review. If unresolved, stop and report the disagreement. In every Advisor and Reviewer prompt, require evidence and weigh likelihood, impact and maintenance cost. Investigate reproducible risks. Reject redesigns based on preference alone or rare cases with a simple, safe fallback.
 
 Before resuming interrupted work, check the task workspace, commits, running processes, remote PR and CI. Reuse the task checkout. Isolate only for risk, conflicts or explicit requests. State why and where. Never clone a clone or reuse another task's workspace. On APFS check memory for `COW clone`, use `cp -Rc` into `~/.agents/worktrees/<repo>/<task>`, stop on failure and remove stale `.git/worktrees` only in the copy.
